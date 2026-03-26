@@ -1,0 +1,11 @@
+{
+  "controller_node_id": "CONTROLLER",
+  "controller_bind_addr": "0.0.0.0:9740",
+  "node01_id": "NODE-01",
+  "node02_id": "NODE-02",
+  "node01_addr": "192.168.50.31:9721",
+  "controller_private_key_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+  "request_timeout_ms": 7000,
+  "receipt_dir": "demo/runtime/satlyt/stage_b/controller/receipts",
+  "transport_mode": "bbb-udp"
+}

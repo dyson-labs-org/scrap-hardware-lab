@@ -1,0 +1,15 @@
+[Unit]
+Description=Satlyt relay node (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+EnvironmentFile=-/etc/default/satlyt-node
+ExecStart=/usr/local/bin/satlyt-node --config /etc/scrap/satlyt/%i.json
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

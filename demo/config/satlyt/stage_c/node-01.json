@@ -1,0 +1,22 @@
+{
+  "node_id": "NODE-01",
+  "role": "relay",
+  "listen_addr": "0.0.0.0:9721",
+  "controller_node_id": "CONTROLLER",
+  "counterparty_node_id": "NODE-02",
+  "private_key_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+  "authorized_requester_pubkey_hex": "034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "receipts_dir": "/var/lib/scrap/satlyt/node-01/receipts",
+  "artifacts_dir": "/var/lib/scrap/satlyt/node-01/artifacts",
+  "ack_timeout_ms": 10000,
+  "transport": {
+    "mode": "bcf-sisl",
+    "udp_bind_addr": null,
+    "udp_peer_addr": null,
+    "bridge_command": "/usr/local/bin/satlyt_bcf_bridge.sh",
+    "bridge_args": [
+      "--peer",
+      "192.168.50.32:9722"
+    ]
+  }
+}

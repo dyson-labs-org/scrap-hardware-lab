@@ -5,6 +5,10 @@ extern crate alloc;
 use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
+use scrap_core_lite::relay::{
+    relay_ack_matches_request, sign_relay_ack, sign_relay_receipt, validate_relay_ack,
+    validate_relay_request, RelayAck, RelayError, RelayReceipt, RelayRequest, Signer,
+};
 use scrap_core_lite::{
     build_task_rejected, Envelope, Payload, RouteTable, TaskRequest, TaskResult, Token,
     MAX_ARGS_LEN, MAX_COMMAND_LEN, MAX_NODE_ID_LEN, MSG_TASK_REQUEST,
@@ -43,9 +47,17 @@ pub struct Context<'a, R: ReplayCache, V: TokenVerifier> {
 
 #[derive(Debug)]
 pub enum Action {
-    Forward { next_hop: String, envelope: Envelope },
-    Execute { task: TaskRequest, envelope: Envelope },
-    Reply { envelope: Envelope },
+    Forward {
+        next_hop: String,
+        envelope: Envelope,
+    },
+    Execute {
+        task: TaskRequest,
+        envelope: Envelope,
+    },
+    Reply {
+        envelope: Envelope,
+    },
     Drop,
 }
 
@@ -131,7 +143,75 @@ pub fn handle_envelope<R: ReplayCache, V: TokenVerifier>(
         return Action::Reply { envelope: reject };
     }
 
-    Action::Execute { task, envelope: env }
+    Action::Execute {
+        task,
+        envelope: env,
+    }
+}
+
+pub fn process_relay_request<S: Signer>(
+    request: &RelayRequest,
+    responder_id: &str,
+    ack_id: String,
+    timestamp: u64,
+    signer: &S,
+) -> Result<RelayAck, RelayError> {
+    validate_relay_request(request)?;
+
+    let mut ack = RelayAck {
+        alg: request.alg,
+        session_id: request.session_id.clone(),
+        request_id: request.request_id.clone(),
+        ack_id,
+        responder: responder_id.to_string(),
+        accepted: true,
+        timestamp,
+        payload_digest: request.payload_digest,
+        relayer_pubkey: Vec::new(),
+        signature: Vec::new(),
+    };
+
+    sign_relay_ack(&mut ack, signer)?;
+    Ok(ack)
+}
+
+pub fn emit_relay_receipt<S: Signer>(
+    request: &RelayRequest,
+    ack: Option<&RelayAck>,
+    relay_node_id: &str,
+    receipt_id: String,
+    timestamp: u64,
+    signer: &S,
+) -> Result<Option<RelayReceipt>, RelayError> {
+    let Some(ack) = ack else {
+        return Ok(None);
+    };
+
+    if validate_relay_ack(ack).is_err() {
+        return Ok(None);
+    }
+
+    if !ack.accepted || !relay_ack_matches_request(request, ack) {
+        return Ok(None);
+    }
+
+    let mut receipt = RelayReceipt {
+        alg: request.alg,
+        session_id: request.session_id.clone(),
+        request_id: request.request_id.clone(),
+        ack_id: ack.ack_id.clone(),
+        receipt_id,
+        relayer: relay_node_id.to_string(),
+        counterparty_id: ack.responder.clone(),
+        delivered: true,
+        timestamp,
+        payload_digest: request.payload_digest,
+        relay_pubkey: Vec::new(),
+        signature: Vec::new(),
+    };
+
+    sign_relay_receipt(&mut receipt, signer)?;
+    Ok(Some(receipt))
 }
 
 pub fn build_result_envelope(
@@ -179,4 +259,116 @@ pub fn validate_node_id(node_id: &str) -> bool {
 
 pub fn validate_token_subject(token: &Token) -> bool {
     !token.subject.is_empty() && token.subject.len() <= MAX_NODE_ID_LEN
+}
+#[cfg(test)]
+mod relay_flow_tests {
+    use super::*;
+    use scrap_core_lite::relay::{
+        sign_relay_request, validate_relay_receipt, RelayAlgorithm, RelayRequest, Secp256k1Signer,
+    };
+
+    fn signer(byte: u8) -> Secp256k1Signer {
+        let privkey = [byte; 32];
+        Secp256k1Signer::from_private_key(&privkey).unwrap()
+    }
+
+    fn request_fixture() -> RelayRequest {
+        RelayRequest {
+            alg: RelayAlgorithm::Secp256k1,
+            session_id: "sess-e2e-01".to_string(),
+            request_id: "req-e2e-01".to_string(),
+            src: "CTRL".to_string(),
+            dst: "NODE-02".to_string(),
+            timestamp: 1_705_330_000,
+            payload_digest: [7u8; 32],
+            requester_pubkey: Vec::new(),
+            signature: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn end_to_end_relay_flow_receipt_validates() {
+        let controller = signer(1);
+        let node01 = signer(2);
+        let node02 = signer(3);
+
+        let mut request = request_fixture();
+        sign_relay_request(&mut request, &controller).unwrap();
+
+        let ack = process_relay_request(
+            &request,
+            "NODE-02",
+            "ack-e2e-01".to_string(),
+            1_705_330_010,
+            &node02,
+        )
+        .unwrap();
+
+        let receipt = emit_relay_receipt(
+            &request,
+            Some(&ack),
+            "NODE-01",
+            "rcpt-e2e-01".to_string(),
+            1_705_330_020,
+            &node01,
+        )
+        .unwrap()
+        .expect("receipt expected for valid ack");
+
+        validate_relay_receipt(&receipt).unwrap();
+    }
+
+    #[test]
+    fn missing_ack_no_success_receipt() {
+        let controller = signer(1);
+        let node01 = signer(2);
+
+        let mut request = request_fixture();
+        sign_relay_request(&mut request, &controller).unwrap();
+
+        let receipt = emit_relay_receipt(
+            &request,
+            None,
+            "NODE-01",
+            "rcpt-missing-ack".to_string(),
+            1_705_330_030,
+            &node01,
+        )
+        .unwrap();
+
+        assert!(receipt.is_none());
+    }
+
+    #[test]
+    fn invalid_ack_no_success_receipt() {
+        let controller = signer(1);
+        let node01 = signer(2);
+        let node02 = signer(3);
+
+        let mut request = request_fixture();
+        sign_relay_request(&mut request, &controller).unwrap();
+
+        let mut ack = process_relay_request(
+            &request,
+            "NODE-02",
+            "ack-invalid-01".to_string(),
+            1_705_330_040,
+            &node02,
+        )
+        .unwrap();
+
+        ack.signature[0] ^= 0x55;
+
+        let receipt = emit_relay_receipt(
+            &request,
+            Some(&ack),
+            "NODE-01",
+            "rcpt-invalid-ack".to_string(),
+            1_705_330_050,
+            &node01,
+        )
+        .unwrap();
+
+        assert!(receipt.is_none());
+    }
 }

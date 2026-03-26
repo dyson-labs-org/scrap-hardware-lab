@@ -14,6 +14,8 @@ use std::path::Path;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+pub mod satlyt;
+
 #[derive(Debug, Deserialize)]
 pub struct RoutesFile {
     pub nodes: HashMap<String, NodeRoutes>,
@@ -133,7 +135,11 @@ impl FileReplayCache {
     {
         let lock_path = self.lock_path();
         for _ in 0..200 {
-            match OpenOptions::new().write(true).create_new(true).open(&lock_path) {
+            match OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&lock_path)
+            {
                 Ok(_) => {
                     let result = f();
                     let _ = fs::remove_file(&lock_path);
@@ -168,7 +174,12 @@ impl FileReplayCache {
         Self::ensure_parent(&self.path);
         let tmp_path = format!("{}.tmp", self.path);
         if let Ok(payload) = serde_json::to_vec_pretty(list) {
-            if let Ok(mut file) = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp_path) {
+            if let Ok(mut file) = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .open(&tmp_path)
+            {
                 if file.write_all(&payload).is_ok() {
                     let _ = fs::rename(&tmp_path, &self.path);
                     return true;
@@ -196,7 +207,8 @@ impl ReplayCache for FileReplayCache {
 
 pub fn load_routes(path: &str, node_id: &str) -> Result<RouteTable, String> {
     let raw = fs::read_to_string(path).map_err(|e| format!("routes read failed: {e}"))?;
-    let routes_file: RoutesFile = serde_json::from_str(&raw).map_err(|e| format!("routes parse failed: {e}"))?;
+    let routes_file: RoutesFile =
+        serde_json::from_str(&raw).map_err(|e| format!("routes parse failed: {e}"))?;
     let node_routes = routes_file
         .nodes
         .get(node_id)
@@ -261,16 +273,21 @@ pub fn run_node(config: NodeConfig) -> Result<(), String> {
     let bind_addr = format!("{}:{}", config.bind, config.port);
     let socket = UdpSocket::bind(&bind_addr).map_err(|e| format!("bind failed: {e}"))?;
 
-    log_json("executor_started", serde_json::json!({
-        "bind": config.bind,
-        "port": config.port,
-        "node_id": config.node_id,
-        "allow_mock_signatures": config.allow_mock_signatures
-    }));
+    log_json(
+        "executor_started",
+        serde_json::json!({
+            "bind": config.bind,
+            "port": config.port,
+            "node_id": config.node_id,
+            "allow_mock_signatures": config.allow_mock_signatures
+        }),
+    );
 
     let mut buf = [0u8; 2048];
     loop {
-        let (len, addr) = socket.recv_from(&mut buf).map_err(|e| format!("recv failed: {e}"))?;
+        let (len, addr) = socket
+            .recv_from(&mut buf)
+            .map_err(|e| format!("recv failed: {e}"))?;
         let env = match decode_envelope(&buf[..len]) {
             Ok(env) => env,
             Err(err) => {
@@ -298,11 +315,14 @@ pub fn run_node(config: NodeConfig) -> Result<(), String> {
             }
             Action::Reply { envelope } => {
                 if envelope.msg_type == MSG_TASK_REJECTED {
-                    log_json("task_rejected", serde_json::json!({
-                        "trace_id": hex_encode(&envelope.trace_id),
-                        "dst": envelope.dst,
-                        "reason": "validation_failed"
-                    }));
+                    log_json(
+                        "task_rejected",
+                        serde_json::json!({
+                            "trace_id": hex_encode(&envelope.trace_id),
+                            "dst": envelope.dst,
+                            "reason": "validation_failed"
+                        }),
+                    );
                 }
                 if let Ok(payload) = encode_to_vec(&envelope) {
                     if let Some(next_hop) = routes.next_hop(&envelope.dst) {
@@ -311,11 +331,14 @@ pub fn run_node(config: NodeConfig) -> Result<(), String> {
                 }
             }
             Action::Execute { task, envelope } => {
-                log_json("task_accepted", serde_json::json!({
-                    "trace_id": hex_encode(&envelope.trace_id),
-                    "command": task.command,
-                    "dst": envelope.dst
-                }));
+                log_json(
+                    "task_accepted",
+                    serde_json::json!({
+                        "trace_id": hex_encode(&envelope.trace_id),
+                        "command": task.command,
+                        "dst": envelope.dst
+                    }),
+                );
                 let start = std::time::Instant::now();
                 let (status, output_digest) = execute_stub(&task.command, &task.args);
                 let duration_ms = start.elapsed().as_millis() as u32;
@@ -335,11 +358,14 @@ pub fn run_node(config: NodeConfig) -> Result<(), String> {
                     }
                 }
 
-                log_json("proof_sent", serde_json::json!({
-                    "trace_id": hex_encode(&result.trace_id),
-                    "dst": result.dst,
-                    "duration_ms": duration_ms
-                }));
+                log_json(
+                    "proof_sent",
+                    serde_json::json!({
+                        "trace_id": hex_encode(&result.trace_id),
+                        "dst": result.dst,
+                        "duration_ms": duration_ms
+                    }),
+                );
             }
             Action::Drop => {}
         }

@@ -2,6 +2,8 @@
 
 extern crate alloc;
 
+pub mod relay;
+
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt;
@@ -262,7 +264,10 @@ pub fn decode_envelope(data: &[u8]) -> Result<Envelope, DecodeError> {
     })
 }
 
-fn encode_task_request(enc: &mut Encoder<&mut Vec<u8>>, task: &TaskRequest) -> Result<(), EncodeError> {
+fn encode_task_request(
+    enc: &mut Encoder<&mut Vec<u8>>,
+    task: &TaskRequest,
+) -> Result<(), EncodeError> {
     enc.map(5)?;
     enc.u8(KEY_TOKEN)?;
     encode_token(enc, &task.token)?;
@@ -306,7 +311,10 @@ fn decode_task_request(dec: &mut Decoder<'_>) -> Result<TaskRequest, DecodeError
     })
 }
 
-fn encode_task_result(enc: &mut Encoder<&mut Vec<u8>>, result: &TaskResult) -> Result<(), EncodeError> {
+fn encode_task_result(
+    enc: &mut Encoder<&mut Vec<u8>>,
+    result: &TaskResult,
+) -> Result<(), EncodeError> {
     enc.map(3)?;
     enc.u8(KEY_STATUS)?.u8(result.status)?;
     enc.u8(KEY_OUTPUT_DIGEST)?;
@@ -339,7 +347,10 @@ fn decode_task_result(dec: &mut Decoder<'_>) -> Result<TaskResult, DecodeError> 
     })
 }
 
-fn encode_task_rejected(enc: &mut Encoder<&mut Vec<u8>>, rejected: &TaskRejected) -> Result<(), EncodeError> {
+fn encode_task_rejected(
+    enc: &mut Encoder<&mut Vec<u8>>,
+    rejected: &TaskRejected,
+) -> Result<(), EncodeError> {
     enc.map(2)?;
     enc.u8(KEY_REASON)?;
     encode_string(enc, &rejected.reason)?;
@@ -427,7 +438,10 @@ fn decode_token(dec: &mut Decoder<'_>) -> Result<Token, DecodeError> {
     })
 }
 
-fn encode_telemetry(enc: &mut Encoder<&mut Vec<u8>>, telemetry: &Telemetry) -> Result<(), EncodeError> {
+fn encode_telemetry(
+    enc: &mut Encoder<&mut Vec<u8>>,
+    telemetry: &Telemetry,
+) -> Result<(), EncodeError> {
     enc.map(2)?;
     enc.u8(KEY_TEL_DURATION_MS)?.u32(telemetry.duration_ms)?;
     enc.u8(KEY_TEL_NODE_ID)?;

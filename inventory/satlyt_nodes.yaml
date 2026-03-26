@@ -1,0 +1,22 @@
+satlyt_nodes:
+  controller:
+    node_id: CONTROLLER
+    role: controller
+    host: 192.168.50.1
+    bind_addr: 0.0.0.0:9740
+
+  node_01:
+    node_id: NODE-01
+    role: relay
+    host: 192.168.50.31
+    listen_addr: 0.0.0.0:9721
+    bbb: bbb-01
+    bcf: bcf-01
+
+  node_02:
+    node_id: NODE-02
+    role: counterparty
+    host: 192.168.50.32
+    listen_addr: 0.0.0.0:9722
+    bbb: bbb-02
+    bcf: bcf-02

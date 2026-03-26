@@ -1,0 +1,17 @@
+{
+  "node_id": "NODE-02",
+  "role": "counterparty",
+  "listen_addr": "0.0.0.0:9722",
+  "controller_node_id": "CONTROLLER",
+  "relay_source_node_id": "NODE-01",
+  "private_key_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+  "authorized_requester_pubkey_hex": "034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
+  "ack_timeout_ms": 5000,
+  "transport": {
+    "mode": "bbb-udp",
+    "udp_bind_addr": "0.0.0.0:9722",
+    "udp_peer_addr": "0.0.0.0:0",
+    "bridge_command": null,
+    "bridge_args": []
+  }
+}

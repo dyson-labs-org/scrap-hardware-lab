@@ -34,3 +34,29 @@ sudo systemctl status scrap-node --no-pager
   "allow_mock_signatures": true
 }
 ```
+
+## Satlyt relay-path service
+
+For Satlyt hardware staging, deploy the dedicated `satlyt-node` binary and the
+templated unit:
+
+- `/usr/local/bin/satlyt-node`
+- `/etc/systemd/system/satlyt-node@.service`
+- `/etc/scrap/satlyt/node-01.json`
+- `/etc/scrap/satlyt/node-02.json`
+
+Start each role instance:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now satlyt-node@node-01
+sudo systemctl enable --now satlyt-node@node-02
+```
+
+Optional Stage C bridge environment can be placed in
+`/etc/default/satlyt-node`, for example:
+
+```bash
+SATLYT_BCF_BRIDGE_CMD=/usr/local/bin/your-real-sisl-bridge
+SATLYT_BCF_BRIDGE_EXTRA_ARGS="--device /dev/ttyACM0"
+```
