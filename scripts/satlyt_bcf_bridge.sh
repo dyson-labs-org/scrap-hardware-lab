@@ -12,13 +12,11 @@ done
 
 REQUEST_JSON="$(cat)"
 
-if [[ -z "${SATLYT_BCF_BRIDGE_CMD:-}" ]]; then
-  echo "SATLYT_BCF_BRIDGE_CMD is not set. Configure a real BCF/SISL bridge command." >&2
-  exit 20
-fi
+BRIDGE_CMD="${SATLYT_BCF_BRIDGE_CMD:-/usr/local/bin/satlyt-bcf-bridge}"
+BRIDGE_EXTRA_ARGS="${SATLYT_BCF_BRIDGE_EXTRA_ARGS:---mode client --config /etc/scrap/satlyt/bcf-node-01.json}"
 
-if ! command -v "$SATLYT_BCF_BRIDGE_CMD" >/dev/null 2>&1; then
-  echo "SATLYT_BCF_BRIDGE_CMD '$SATLYT_BCF_BRIDGE_CMD' is not executable on this node." >&2
+if ! command -v "$BRIDGE_CMD" >/dev/null 2>&1; then
+  echo "Bridge command '$BRIDGE_CMD' is not executable on this node." >&2
   exit 21
 fi
 
@@ -29,10 +27,10 @@ fi
 if [[ -n "${SATLYT_ACK_TIMEOUT_MS:-}" ]]; then
   bridge_args+=(--timeout-ms "$SATLYT_ACK_TIMEOUT_MS")
 fi
-if [[ -n "${SATLYT_BCF_BRIDGE_EXTRA_ARGS:-}" ]]; then
+if [[ -n "$BRIDGE_EXTRA_ARGS" ]]; then
   # shellcheck disable=SC2206
-  extra_args=(${SATLYT_BCF_BRIDGE_EXTRA_ARGS})
+  extra_args=(${BRIDGE_EXTRA_ARGS})
   bridge_args+=("${extra_args[@]}")
 fi
 
-printf '%s' "$REQUEST_JSON" | "$SATLYT_BCF_BRIDGE_CMD" "${bridge_args[@]}"
+printf '%s' "$REQUEST_JSON" | "$BRIDGE_CMD" "${bridge_args[@]}"

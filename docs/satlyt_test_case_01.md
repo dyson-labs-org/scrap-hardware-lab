@@ -13,13 +13,13 @@ Demonstrate that relay payload `X` can be:
 The relay-path cryptography remains secp256k1 (`ES256K`) with domain separation
 already implemented in `scrap-core-lite::relay`.
 
-## Stage Readiness Audit (2026-03-26)
+## Stage Readiness Audit (2026-03-27)
 
 | Stage | Status | Summary |
 |---|---|---|
 | Stage A (host/local or Ethernet-backed) | Ready | `satlyt-node` + `satlyt-controller` run end-to-end and generate verifiable `.cbor` receipts. |
 | Stage B (BBB-backed runtime path) | Ready to deploy | Build/deploy/service scripts and configs are in place for BBB-01/BBB-02. Requires lab hardware reachability. |
-| Stage C (BCF-backed SISL path) | Partial (real integration hook implemented) | `bcf-sisl` transport mode uses an external bridge command (`/usr/local/bin/satlyt_bcf_bridge.sh`) and does not mock transport. A real BCF/SISL bridge binary is still required. |
+| Stage C (BCF-backed SISL path) | MVP implemented | `satlyt-bcf-bridge` now provides a real SISL handshake + encrypted framed bridge over the BCF serial link, with a node-02 server daemon and strict ACK-gated receipt behavior. |
 
 ## Node Roles and Configs
 
@@ -34,6 +34,8 @@ Role configs are under `demo/config/satlyt/`:
 - `stage_c/controller.json`
 - `stage_c/node-01.json`
 - `stage_c/node-02.json`
+- `stage_c/bcf-node-01.json`
+- `stage_c/bcf-node-02.json`
 
 Inventory role mapping:
 
@@ -155,19 +157,30 @@ Deploy Stage C config:
 ./scripts/satlyt_deploy.sh --stage stage_c --target armv7-unknown-linux-gnueabihf
 ```
 
-Configure real bridge command in `demo/config/satlyt/lab.env` (or remote
-`/etc/default/satlyt-node`):
+Optional override in `demo/config/satlyt/lab.env` if you need non-default
+bridge flags on node-01:
 
 ```bash
-SATLYT_BCF_BRIDGE_CMD=/usr/local/bin/your_real_bcf_sisl_bridge
-SATLYT_BCF_BRIDGE_EXTRA_ARGS="--device /dev/ttyACM0"
+SATLYT_BCF_BRIDGE_CMD=/usr/local/bin/satlyt-bcf-bridge
+SATLYT_BCF_BRIDGE_EXTRA_ARGS="--mode client --config /etc/scrap/satlyt/bcf-node-01.json"
 ```
+
+By default, Stage C uses stable BCF serial paths in:
+
+- `demo/config/satlyt/stage_c/bcf-node-01.json`
+- `demo/config/satlyt/stage_c/bcf-node-02.json`
 
 Start Stage C services:
 
 ```bash
 ./scripts/satlyt_start_services.sh --stage stage_c
 ```
+
+This starts:
+
+- `satlyt-node@node-01` (relay)
+- `satlyt-node@node-02` (counterparty UDP endpoint)
+- `satlyt-bcf-bridge@node-02` (BCF/SISL server daemon)
 
 Run controller:
 
@@ -177,14 +190,25 @@ Run controller:
   --payload "Payload X"
 ```
 
+Negative case (wire tamper):
+
+```bash
+./target/release/satlyt-controller \
+  --config demo/config/satlyt/stage_c/controller.json \
+  --payload "Payload X" \
+  --tamper-wire-payload
+```
+
 Collect artifacts:
 
 ```bash
 ./scripts/satlyt_collect_artifacts.sh --stage stage_c
 ```
 
-If no real bridge command is installed, Stage C should fail with explicit
-transport diagnostics and must not emit a success receipt.
+Stage C success criteria:
+
+- success receipt only emitted after BCF/SISL ACK path succeeds
+- transport/auth/replay/frame failures return non-zero and no false success receipt
 
 ## Structured Diagnostics
 
@@ -232,9 +256,10 @@ Exit codes:
 
 ## Known BCF/SISL Gaps
 
-1. The repository now has a real `bcf-sisl` transport integration point, but no
-   in-repo BCF bridge implementation yet.
-2. `scripts/satlyt_bcf_bridge.sh` is a strict pass-through wrapper to an
-   external bridge command; it intentionally fails if not configured.
-3. Stage C therefore requires installation/integration of the real bridge
-   executable on BBB-01 before claiming end-to-end BCF transport success.
+1. This MVP implements secure handshake, encrypted framing, CRC, and replay window
+   for the bridge leg only; it does not implement full RF PHY ambitions from
+   `spec/SISL.md` (DSSS/FHSS modulation, RS/conv FEC pipeline, full ARQ stack).
+2. Hail/ACK and secure frame semantics align with SISL concepts, but they run over
+   the existing BCF serial transport in the lab rather than a custom SDR pipeline.
+3. Multi-frame transfer/windowed retransmission and long-lived session reuse are
+   intentionally deferred; the current flow is one request/one response per session.

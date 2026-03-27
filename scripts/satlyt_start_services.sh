@@ -21,18 +21,17 @@ case "$STAGE" in
     ;;
 esac
 
-configure_bridge_env_if_needed() {
+configure_bridge_env() {
   local host="$1"
   local user="$2"
-  if [[ "$STAGE" != "stage_c" ]]; then
+  if [[ "$STAGE" == "stage_c" ]]; then
+    local bridge_cmd="${SATLYT_BCF_BRIDGE_CMD:-/usr/local/bin/satlyt-bcf-bridge}"
+    local bridge_args="${SATLYT_BCF_BRIDGE_EXTRA_ARGS:---mode client --config /etc/scrap/satlyt/bcf-node-01.json}"
+    ssh "$user@$host" "printf '%s\n%s\n' 'SATLYT_BCF_BRIDGE_CMD=$bridge_cmd' 'SATLYT_BCF_BRIDGE_EXTRA_ARGS=$bridge_args' | sudo tee /etc/default/satlyt-node >/dev/null"
     return 0
   fi
 
-  if [[ -n "${SATLYT_BCF_BRIDGE_CMD:-}" ]]; then
-    ssh "$user@$host" "printf 'SATLYT_BCF_BRIDGE_CMD=%s\n' '$SATLYT_BCF_BRIDGE_CMD' | sudo tee /etc/default/satlyt-node >/dev/null"
-  else
-    ssh "$user@$host" "sudo rm -f /etc/default/satlyt-node"
-  fi
+  ssh "$user@$host" "sudo rm -f /etc/default/satlyt-node"
 }
 
 restart_service() {
@@ -45,8 +44,23 @@ restart_service() {
   ssh "$user@$host" "sudo systemctl --no-pager --full status satlyt-node@$unit_instance | head -n 20"
 }
 
-configure_bridge_env_if_needed "$BBB01_HOST" "$BBB01_USER"
+restart_bcf_server_if_needed() {
+  local host="$1"
+  local user="$2"
+  if [[ "$STAGE" != "stage_c" ]]; then
+    ssh "$user@$host" "sudo systemctl disable --now satlyt-bcf-bridge@node-02 >/dev/null 2>&1 || true"
+    return 0
+  fi
+
+  ssh "$user@$host" "sudo systemctl daemon-reload"
+  ssh "$user@$host" "sudo systemctl enable --now satlyt-bcf-bridge@node-02"
+  ssh "$user@$host" "sudo systemctl restart satlyt-bcf-bridge@node-02"
+  ssh "$user@$host" "sudo systemctl --no-pager --full status satlyt-bcf-bridge@node-02 | head -n 20"
+}
+
+configure_bridge_env "$BBB01_HOST" "$BBB01_USER"
 restart_service "$BBB01_HOST" "$BBB01_USER" "node-01"
 restart_service "$BBB02_HOST" "$BBB02_USER" "node-02"
+restart_bcf_server_if_needed "$BBB02_HOST" "$BBB02_USER"
 
 echo "[satlyt-start] services restarted for $STAGE"

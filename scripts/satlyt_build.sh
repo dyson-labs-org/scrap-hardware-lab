@@ -22,6 +22,7 @@ cd "$REPO_ROOT"
 
 if [[ "$BUILD_HOST" -eq 1 ]]; then
   cargo build --release -p scrap-node --bin satlyt-node
+  cargo build --release -p scrap-node --bin satlyt-bcf-bridge
   cargo build --release -p scrap-orchestrator --bin satlyt-controller --bin verify_relay_receipt
   echo "[satlyt-build] host binaries ready in target/release"
 fi
@@ -29,5 +30,6 @@ fi
 if [[ "$BUILD_BBB" -eq 1 ]]; then
   rustup target add "$TARGET_TRIPLE" >/dev/null
   cargo build --release -p scrap-node --bin satlyt-node --target "$TARGET_TRIPLE"
+  cargo build --release -p scrap-node --bin satlyt-bcf-bridge --target "$TARGET_TRIPLE"
   echo "[satlyt-build] BBB binary ready in target/$TARGET_TRIPLE/release"
 fi

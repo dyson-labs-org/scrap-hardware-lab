@@ -1,0 +1,14 @@
+{
+  "node_id": "NODE-02",
+  "serial_device": "/dev/serial/by-id/usb-BeagleBoard.org_BeagleConnect_E4BF6C5118000500-if00",
+  "serial_baud": 115200,
+  "local_private_key_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+  "local_norad_id": 1002,
+  "peer_norad_id": 1001,
+  "peer_static_pubkey_hex": "02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27",
+  "udp_forward_addr": "127.0.0.1:9722",
+  "udp_bind_addr": "127.0.0.1:0",
+  "request_timeout_ms": 10000,
+  "serial_read_timeout_ms": 200,
+  "server_session_timeout_ms": 12000
+}

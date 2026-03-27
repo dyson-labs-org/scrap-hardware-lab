@@ -57,6 +57,19 @@ Optional Stage C bridge environment can be placed in
 `/etc/default/satlyt-node`, for example:
 
 ```bash
-SATLYT_BCF_BRIDGE_CMD=/usr/local/bin/your-real-sisl-bridge
-SATLYT_BCF_BRIDGE_EXTRA_ARGS="--device /dev/ttyACM0"
+SATLYT_BCF_BRIDGE_CMD=/usr/local/bin/satlyt-bcf-bridge
+SATLYT_BCF_BRIDGE_EXTRA_ARGS="--mode client --config /etc/scrap/satlyt/bcf-node-01.json"
+```
+
+Stage C also runs a dedicated node-02 BCF server daemon:
+
+- `/usr/local/bin/satlyt-bcf-bridge`
+- `/etc/systemd/system/satlyt-bcf-bridge@.service`
+- `/etc/scrap/satlyt/bcf-node-02.json`
+
+Enable it on BBB-02:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now satlyt-bcf-bridge@node-02
 ```

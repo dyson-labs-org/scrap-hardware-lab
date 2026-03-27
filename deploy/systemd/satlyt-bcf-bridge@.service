@@ -1,0 +1,14 @@
+[Unit]
+Description=Satlyt BCF SISL bridge (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/local/bin/satlyt-bcf-bridge --mode server --config /etc/scrap/satlyt/bcf-%i.json
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

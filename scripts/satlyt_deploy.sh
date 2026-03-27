@@ -31,6 +31,11 @@ if [[ ! -f "$NODE_BIN" ]]; then
   exit 2
 fi
 
+BCF_BRIDGE_BIN="$REPO_ROOT/target/$TARGET_TRIPLE/release/satlyt-bcf-bridge"
+BCF_NODE01_CONFIG="$SATLYT_CONFIG_ROOT/stage_c/bcf-node-01.json"
+BCF_NODE02_CONFIG="$SATLYT_CONFIG_ROOT/stage_c/bcf-node-02.json"
+BCF_UNIT_FILE="$REPO_ROOT/deploy/systemd/satlyt-bcf-bridge@.service"
+
 UNIT_FILE="$REPO_ROOT/deploy/systemd/satlyt-node@.service"
 if [[ ! -f "$UNIT_FILE" ]]; then
   echo "Missing systemd unit: $UNIT_FILE" >&2
@@ -63,13 +68,42 @@ deploy_node "$BBB01_HOST" "$BBB01_USER" "$SATLYT_CONFIG_ROOT/$STAGE/node-01.json
 deploy_node "$BBB02_HOST" "$BBB02_USER" "$SATLYT_CONFIG_ROOT/$STAGE/node-02.json" "node-02"
 
 if [[ "$STAGE" == "stage_c" ]]; then
+  if [[ ! -f "$BCF_BRIDGE_BIN" ]]; then
+    echo "Missing bridge binary: $BCF_BRIDGE_BIN" >&2
+    echo "Run scripts/satlyt_build.sh --bbb-only --target $TARGET_TRIPLE first." >&2
+    exit 2
+  fi
+  if [[ ! -f "$BCF_NODE01_CONFIG" || ! -f "$BCF_NODE02_CONFIG" ]]; then
+    echo "Missing Stage C bridge config (expected $BCF_NODE01_CONFIG and $BCF_NODE02_CONFIG)" >&2
+    exit 2
+  fi
+  if [[ ! -f "$BCF_UNIT_FILE" ]]; then
+    echo "Missing bridge systemd unit: $BCF_UNIT_FILE" >&2
+    exit 2
+  fi
+
   BRIDGE_SCRIPT="$REPO_ROOT/scripts/satlyt_bcf_bridge.sh"
   if [[ ! -f "$BRIDGE_SCRIPT" ]]; then
     echo "Missing bridge script: $BRIDGE_SCRIPT" >&2
     exit 2
   fi
+
   scp "$BRIDGE_SCRIPT" "$BBB01_USER@$BBB01_HOST:/tmp/satlyt_bcf_bridge.sh"
   ssh "$BBB01_USER@$BBB01_HOST" "sudo install -m 0755 /tmp/satlyt_bcf_bridge.sh /usr/local/bin/satlyt_bcf_bridge.sh && rm -f /tmp/satlyt_bcf_bridge.sh"
+
+  scp "$BCF_BRIDGE_BIN" "$BBB01_USER@$BBB01_HOST:/tmp/satlyt-bcf-bridge"
+  ssh "$BBB01_USER@$BBB01_HOST" "sudo install -m 0755 /tmp/satlyt-bcf-bridge /usr/local/bin/satlyt-bcf-bridge && rm -f /tmp/satlyt-bcf-bridge"
+  scp "$BCF_NODE01_CONFIG" "$BBB01_USER@$BBB01_HOST:/tmp/bcf-node-01.json"
+  ssh "$BBB01_USER@$BBB01_HOST" "sudo install -m 0644 /tmp/bcf-node-01.json /etc/scrap/satlyt/bcf-node-01.json && rm -f /tmp/bcf-node-01.json"
+  ssh "$BBB01_USER@$BBB01_HOST" "sudo install -m 0644 /etc/scrap/satlyt/bcf-node-01.json $LAB_ROOT/demo/config/satlyt/$STAGE/bcf-node-01.json"
+
+  scp "$BCF_BRIDGE_BIN" "$BBB02_USER@$BBB02_HOST:/tmp/satlyt-bcf-bridge"
+  scp "$BCF_NODE02_CONFIG" "$BBB02_USER@$BBB02_HOST:/tmp/bcf-node-02.json"
+  scp "$BCF_UNIT_FILE" "$BBB02_USER@$BBB02_HOST:/tmp/satlyt-bcf-bridge@.service"
+  ssh "$BBB02_USER@$BBB02_HOST" "sudo install -m 0755 /tmp/satlyt-bcf-bridge /usr/local/bin/satlyt-bcf-bridge && rm -f /tmp/satlyt-bcf-bridge"
+  ssh "$BBB02_USER@$BBB02_HOST" "sudo install -m 0644 /tmp/bcf-node-02.json /etc/scrap/satlyt/bcf-node-02.json && rm -f /tmp/bcf-node-02.json"
+  ssh "$BBB02_USER@$BBB02_HOST" "sudo install -m 0644 /tmp/satlyt-bcf-bridge@.service /etc/systemd/system/satlyt-bcf-bridge@.service && rm -f /tmp/satlyt-bcf-bridge@.service"
+  ssh "$BBB02_USER@$BBB02_HOST" "sudo install -m 0644 /etc/scrap/satlyt/bcf-node-02.json $LAB_ROOT/demo/config/satlyt/$STAGE/bcf-node-02.json"
 fi
 
 echo "[satlyt-deploy] complete for $STAGE"

@@ -32,6 +32,10 @@ collect_from_node() {
   scp "$user@$host:/var/lib/scrap/satlyt/$node_name/receipts/*.cbor" "$node_dir/" 2>/dev/null || true
   scp "$user@$host:/var/lib/scrap/satlyt/$node_name/receipts/*.json" "$node_dir/" 2>/dev/null || true
   scp "$user@$host:/var/lib/scrap/satlyt/$node_name/artifacts/*" "$node_dir/" 2>/dev/null || true
+
+  if [[ "$STAGE" == "stage_c" && "$node_name" == "node-02" ]]; then
+    ssh "$user@$host" "sudo journalctl -u satlyt-bcf-bridge@node-02 --no-pager -n $LINES" > "$node_dir/bcf_bridge_journal.log" || true
+  fi
 }
 
 collect_from_node "$BBB01_HOST" "$BBB01_USER" "node-01"
