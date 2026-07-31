@@ -1,6 +1,6 @@
 # Roadmap Status
 
-Last reviewed: 2026-07-27
+Last reviewed: 2026-07-31
 
 Repository: `dyson-labs-org/scrap-hardware-lab`
 
