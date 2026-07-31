@@ -1,10 +1,11 @@
 # Repository preamble
 
-Last verified: 2026-07-27
+Last verified: 2026-07-31
 
 - Repository: `dyson-labs-org/scrap-hardware-lab`
 - Status: historical hardware-lab and execution-demo donor
-- Canonical destination: unknown; `station-agent` owns station-resident receive and preservation work only
+- Canonical destination: `station-agent` for station-resident receive work;
+  `satellite-platform-architecture` for topology and ownership
 - Useful material: hardware fixtures, protocol experiments, transport tests, and failure cases
 - Verified inspection command: `python -m unittest discover -s tests/unit -v`
 

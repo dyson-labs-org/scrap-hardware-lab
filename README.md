@@ -1,12 +1,19 @@
 # SCRAP Hardware Lab
 
+> **Historical donor status:** This repository preserves a separate hardware
+> lab and execution-demo topology. It is not the Operational Marketplace V1
+> ground-station design. Current station-resident receive work belongs in
+> `station-agent`; current topology and ownership belong in
+> `satellite-platform-architecture`. Do not run the SSH, payment, provisioning,
+> RF, or device-control examples below as current platform instructions.
+
 This repository contains the **hardware bring-up, networking, and health-check tooling**
 for the SCRAP (Secure Capability Routing and Authorization Protocol) hardware lab.
 
 The lab is intentionally designed around **boring, deterministic infrastructure** so
 protocol behavior is never confused with transport issues.
 
-## Quickstart: Run the Live SCRAP Demo (2–3 minutes)
+## Historical demo quickstart (do not use as current platform guidance)
 
 This demo lets you trigger real SCRAP authorization flows against **real hardware executors**
 from a shared demo environment.
@@ -61,7 +68,7 @@ tail -n 50 demo/runtime/JETSON-A/scenario_02_unauthorized.jsonl
 ```
 ---
 
-## Topology: Switch-First (Authoritative)
+## Historical hardware-lab topology
 
 - All SBCs connect via a **dumb Ethernet switch**
 - Single Layer-2 subnet: **`192.168.50.0/24`**
@@ -70,7 +77,8 @@ tail -n 50 demo/runtime/JETSON-A/scenario_02_unauthorized.jsonl
 - Wi-Fi may be temporarily enabled for provisioning, but is **never required**
 - Laptop acts as **orchestrator / control plane**, not a router
 
-This topology is intentional and permanent.
+This topology was intentional for the historical lab. It is not authoritative
+for the standalone WiFi-only GOES Station Agent deployment.
 
 ---
 
@@ -560,7 +568,6 @@ devices.
   - What is real
   - What is mocked
   - What is intentionally out of scope
-
 
 
 
